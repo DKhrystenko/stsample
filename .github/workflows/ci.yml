@@ -1,0 +1,26 @@
+name: CI
+
+on: [push]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:6
+        ports: ['27017:27017']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm ci
+      - name: Write CI config
+        run: printf 'BASE_URL="http://localhost"\nPORT=3000\nURL_POSTFIX=""\nAPI_SECRET="ci-secret"\nTEST_FLAG=true\nDB_ENDPOINT="mongodb://localhost:27017/sampledb"\n' > .env
+      - name: Start API server
+        run: node server.js &
+      - name: Wait for server
+        run: sleep 5
+      - name: Run tests
+        run: npm test
